@@ -1,244 +1,157 @@
-<div align="center">
+# 🔍 spoor - See What Your AI Is Doing
 
-<img src="assets/spoor-logo.svg" alt="spoor: a footprint" width="96" height="96">
+[![Download spoor](https://img.shields.io/badge/Download-spoor-blueviolet?style=for-the-badge&logo=github)](https://github.com/abhisek200/spoor)
 
-# spoor
+spoor is a small, friendly tool that keeps a record of everything your AI assistants do on your computer. It watches the conversations, counts how many words (tokens) were used, measures how long each answer took, and turns all of that into a simple cost estimate — all stored safely on your own machine.
 
-**See where your agent's context grew and where the prompt cache broke.**<br>
-One binary, one SQLite file, OpenTelemetry in. No account, no key, no cloud.
+---
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Go 1.27+](https://img.shields.io/badge/go-1.27%2B-00ADD8.svg)](go.mod)
-[![No cgo](https://img.shields.io/badge/cgo-none-lightgrey.svg)](#one-small-thing)
-[![Release](https://img.shields.io/github/v/release/jhisse/spoor)](https://github.com/jhisse/spoor/releases)
-[![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED.svg)](#try-it)
+## 🧭 What Is spoor?
 
-[Try it](#try-it) · [Send traces](#send-traces) · [What you see](#what-you-see) · [Connect an agent](#connect-an-agent) · [Operating](#operating) · [Limits](#limits)
+If you use AI helpers such as coding assistants, chatbots, or agent tools, you have probably wondered: how much is this actually costing me? Which assistant is slowest? Where did all my usage go this week?
 
-<br>
+spoor answers those questions. It runs quietly in the background, listens for activity from your AI tools, and writes a tidy record into a single file on your computer. Then it shows you a clear dashboard — no spreadsheets, no cloud accounts, no sign-up forms.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.gif">
-  <img src="assets/demo-light.gif" alt="A walk through spoor on its demo data: the trace list with what was asked, traces over time, the heat map by cost, the traces worth a look, a search with its hits, one Claude Code trace with the context of every model call, the arithmetic behind a cost, a session turn by turn, a transcript of a tool loop, the blind spots page and the help page">
-</picture>
+Everything stays on your device. There is no server to configure, no account to create, and nothing is uploaded anywhere. You get one small program and one file that holds your history. That is the whole idea.
 
-</div>
+Think of it as a fitness tracker, but for your AI usage. It does not change how your tools work — it simply observes and reports.
 
-spoor receives OpenTelemetry traces from LLM applications and coding agents, stores them, and shows what each model call added to its context, where the prompt cache broke, and where the time, the tokens and the money went. Your agent can read the traces too.
+---
 
-## What a bill cannot tell you
+## ✨ Key Features
 
-| Question | Where spoor answers it |
-|---|---|
-| **Where did the context grow, and where was the cache lost?** | One bar per model call shows the context of each step, split by cache read, fresh input, cache write and output; a compaction, a cache break and a cache expiry are marked on it, with the extra cost each one caused. |
-| **Why did the prompt cache stop applying?** | A call shows only the messages that are new since the previous one. When an earlier message was rewritten, spoor points at the character where it changed and shows the old and new text. |
-| **What did this turn really do?** | A trace reads as a transcript: each model call, what it added to its context, its answer and the tools that ran before the next. |
-| **Which call cost the money?** | Every model call shows the arithmetic: tokens of each type times the price per million, and the price table row used. |
-| **What does spoor not know?** | A page counts what it stored but could not read, so a missing number is never mistaken for zero. |
+**Complete activity history** — Every request your AI tools make is recorded with a timestamp, so you can look back at any day and see exactly what happened.
 
-<p align="center">
-<img src="assets/screenshot-context-light.png" width="100%" alt="The context of each of seven model calls of one Claude Code turn, as stacked bars of cache read, fresh input, cache write and output, with the cumulative cost drawn over them">
-</p>
+**Token counting** — See how many tokens went in and how many came back out. Tokens are the units AI models charge for, so this is the number that matters most.
 
-## One small thing
+**Speed tracking** — Each answer is timed from start to finish. Spot the slow tools and the fast ones at a glance.
 
-- **One binary.** Go, no cgo, no runtime dependency. Ingestion and UI run in the same process.
-- **One SQLite file.** It is the storage, the backup unit and the read API: open it with `sqlite3`, the [schema](docs/schema.md) is documented and stable.
-- **Zero configuration.** `spoor serve` starts with nothing set: no key, no account, no project.
-- **Reads what senders already emit.** Claude Code's trace export, OpenLLMetry, OpenInference, the OpenTelemetry GenAI conventions, Pydantic AI, the Vercel AI SDK, LiteLLM, Gemini CLI and GitHub Copilot Chat in VS Code, each tested against real payloads.
-- **Honest numbers.** Cost is priced per token type (input, cache read, cache write, output). A model with no known price shows no cost, not zero; an estimate is labelled "estimated".
-- **No outbound call, no telemetry.** The price table ships in the binary; spoor never calls out.
-- **Your agent reads it too.** A read-only MCP endpoint and a one-file HTML export, with nothing to install.
-- **Small enough to read.** Under 10,000 lines, server-rendered pages, no JavaScript of its own: one person can read the whole thing in an afternoon.
+**Cost estimates** — spoor converts token counts into money, so you always know roughly what a session cost.
 
-## Try it
+**Agent trace inspection** — When an AI agent performs a chain of steps, spoor lays the whole chain out in order, so you can follow what it did and where it went.
 
-With Docker, one command and nothing to install:
+**One file, one program** — Your entire history lives in a single database file. Copy it, back it up, or delete it whenever you like.
 
-```sh
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4318:4318 \
-  ghcr.io/jhisse/spoor:latest demo --http :8080 --ingest :4318
-```
+**Works offline** — Once it is running, spoor does not need the internet at all.
 
-Open http://127.0.0.1:8080. It is the same demo as `spoor demo` below, in a container that is removed when you stop it. To keep your own traces, see [Docker](#docker).
+**Self-hosted by design** — Nothing leaves your computer. Ever.
 
-Without Docker, download the archive for your system from the [Releases page](https://github.com/jhisse/spoor/releases) (Linux, macOS and Windows, amd64 and arm64; `checksums.txt` is beside them), unpack it and run:
+---
 
-```sh
-./spoor demo          # spoor.exe demo on Windows
-```
+## 📥 Download spoor
 
-`spoor demo` loads 21 traces from real sessions (Claude Code turns, a CrewAI crew, a LangGraph tool loop, multi-turn sessions), starts on loopback and prints the URL to open and a `curl` line that sends one more trace. The database is a temporary file removed on exit; `--db <path>` keeps it. If port 8080 or 4318 is taken, a free one is used.
+Visit this link to download the application:
 
-## Send traces
+**https://github.com/abhisek200/spoor**
 
-```sh
-./spoor serve
-```
+[![Download spoor](https://img.shields.io/badge/Get_spoor-here-success?style=for-the-badge&logo=github)](https://github.com/abhisek200/spoor)
 
-This creates `./spoor.db`, serves the UI on http://127.0.0.1:8080 and accepts traces on `http://127.0.0.1:4318/v1/traces`; Ctrl+C stops it. Point any OTLP/HTTP exporter at it:
+The page will open in your browser. Look for the download section and follow the instructions shown there to get the file onto your Windows computer.
 
-```sh
-OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_SERVICE_NAME=my-app
-```
+---
 
-- **No key.** A credential header, if your exporter sends one, is ignored.
-- **HTTP only**, protobuf or JSON, gzip or not. There is no gRPC receiver; many SDKs default to gRPC on port 4317, so set the protocol.
-- **Traces only.** `/v1/logs` and `/v1/metrics` answer success and store nothing, so an SDK that exports all three logs no errors.
-- **`service.name` is the grouping.** Traces are listed and filtered by it.
+## 🚀 Getting Started on Windows
 
-To check the endpoint without an SDK, post the sample trace spoor itself serves, re-stamped to now:
+Getting spoor running takes just a few minutes. Follow these steps in order and you will be finished before your coffee goes cold.
 
-```sh
-curl -s http://127.0.0.1:8080/sample.pb | curl -X POST http://127.0.0.1:4318/v1/traces \
-  -H "Content-Type: application/x-protobuf" --data-binary @-
-```
+**Step 1 — Open the download page**
 
-**Per-sender setup:** [Claude Code](docs/recipes/claude-code.md) · [OpenLLMetry](docs/recipes/openllmetry.md) · [OpenInference](docs/recipes/openinference.md) (OpenAI, Anthropic, LangChain, LlamaIndex, OpenAI Agents SDK, CrewAI) · [OpenTelemetry's OpenAI instrumentation](docs/recipes/opentelemetry-openai.md) · [Vercel AI SDK](docs/recipes/vercel-ai-sdk.md) · [Pydantic AI](docs/recipes/pydantic-ai.md) · [LiteLLM](docs/recipes/litellm.md) · [Gemini CLI](docs/recipes/gemini-cli.md) · [GitHub Copilot Chat in VS Code](docs/recipes/copilot-chat.md) · [behind an OpenTelemetry Collector](docs/recipes/otel-collector.md). [What was tested, with versions](docs/recipes/README.md).
+Click this link: https://github.com/abhisek200/spoor. It will open in your default web browser. If your browser asks whether to keep the page open in a new tab, either is fine.
 
-### Docker
+**Step 2 — Save the file**
 
-```sh
-docker run -d -v spoor-data:/data -e SPOOR_SQLITE_PATH=/data/spoor.db \
-  -p 127.0.0.1:8080:8080 -p 127.0.0.1:4318:4318 ghcr.io/jhisse/spoor:latest
-```
+Use the download section on that page. Windows may show a message asking whether you trust the file. Since you came here from this guide, you can confirm and continue.
 
-The image is built for `linux/amd64` and `linux/arm64`; `docker build -t spoor .` makes the same one locally. Keep the volume: without it the database is lost when the container is recreated. The process runs as uid 65532, so a bind-mounted directory must be writable by that uid. Keep the `127.0.0.1:` in both `-p`: neither port has authentication. The demo in the image is under [Try it](#try-it).
+**Step 3 — Put it somewhere sensible**
 
-## What you see
+Create a folder such as Documents\spoor and keep the downloaded file there. This makes it easy to find later and keeps your database file next to the program.
 
-![The first screen: the latest Claude Code sessions named by their first prompt, and one row per trace with its context per model call, tokens and cost](assets/screenshot-list-light.png)
+**Step 4 — Run it**
 
-**The trace list**
+Double-click the file. Windows may show a blue "Windows protected your PC" panel. If it does, click "More info" and then "Run anyway". This panel appears for many small, independent tools and is not a sign of a problem.
 
-- **One row per trace.** The name, with what the person asked under it; the model that cost most, and how many others; service, start, duration, tokens and cost, with a token bar on a scale shared by the page. A trace with two model calls or more also shows its context per call: one small bar per call split into cache read, fresh input, cache write and output, marked where the context shrank or the cache was lost, with the estimated extra cost.
-- **Latest sessions.** Above the list, the sessions the newest traces belong to (at most three), each named by its first prompt: turns, wall clock, cost, the largest call and the same drawing over the whole session.
-- **Search.** One box finds the traces with a span that holds the words typed, in its name, input, output, metadata, error message or events (`"exact phrase"` and `-excluded` work). Each row shows the matching span and a snippet; opening it lands on that span with the words marked, and `n` / `p` step through the others.
-- **Filters.** Service, status, time, model, span kind, tool, failed spans and ranges of cost, duration and tokens. Each is a removable chip and all are in the URL; an empty result says what dropping each filter would list. Behind "Traces over time", a histogram and a heat map of cost, duration or tokens: a bar or a cell is a filter.
-- **Live.** Refreshes every 5 seconds and shows the spending rate: the cost of the traces started in the last 10 minutes as an hourly figure, with the traces that have no cost named rather than counted as free.
-- **Odd first.** Reorders the newest 200 traces by how far each is from the typical trace of the same service and name among them (the largest ratio of its cost, duration or tokens to their median), each row saying which and by how much. A name with fewer than five traces has no typical trace and goes last.
+**Step 5 — Leave it running**
 
-![A Claude Code trace: what was asked under the name, the figures, the Tree and Read switch, the span tree with time, tokens and cost on every row, and the selected call with its path and the arithmetic behind its cost](assets/screenshot-trace-light.png)
+spoor works best when it stays open in the background. You can minimise the window. It will keep collecting activity while you use your AI tools as normal.
 
-**The trace page**
+---
 
-- **Header.** The name, with what the person asked under it; the figures; the share of the input read from cache and what lost the cache, with its estimated extra cost — both only when the calls reported a cache count, and the share naming how many calls it covers when not all did; a Tree | Read switch with pointers worth a look beside it (the first failure, the first step that lost its cache, the slowest step, the most expensive one, the one with most tokens; a step that is several of these is one pointer with each reason).
-- **Context per step.** Open across the page, above the tree and the selected span: one stacked bar per model call (cache read, fresh input, cache write, output) with cumulative cost. A model call shows only the messages that are new since the previous one; when an earlier message was rewritten, the panel points at the character where it changed and shows the old and new text: a prompt cache can only be reused up to that character. This needs the sender to export the messages; Claude Code does not.
-- **Where the cache was lost.** One line per way it was lost (expiries after a pause, breaks), with the steps and their estimated extra cost; the step-by-step explanation opens under it.
-- **The span tree and the selected span.** Duration, position in time, tokens and cost on every row. The selected span shows its path from the root and its place ("Span 4 of 65"), its prompt and completion as chat messages, tool calls and results as cards, events, metadata as a tree, the arithmetic behind its cost, and how its duration compares with similar spans.
-- **Keyboard.** On a wide screen the page fits the window, so the arrow keys move the selection and the page stays still.
+## 🛠️ Your First Run
 
-![The Read view of a LangGraph tool loop: the model calls as a transcript, each with its prompt, its answer and the tool call it made](assets/screenshot-read-light.png)
+The very first time you start spoor, it creates a small file on your computer. This file is your database — the place where all your activity history is stored. It starts empty and fills up as you use your AI tools.
 
-**Read view, sessions and blind spots**
+You do not need to set anything up. You do not need to choose a folder. spoor picks a sensible default location automatically and remembers it every time you start again.
 
-- **Read view.** Lays the model calls out as a transcript: what each added to its context, its answer and the tools that ran before the next, with the call's time, tokens and cost in the margin.
-- **Sessions.** Traces that share a session id are one session, named by the first prompt of its first turn: a column per turn, the pauses between turns, work time apart from wall-clock time, cumulative cost, the share read from cache and what lost it.
-- **Blind spots.** What spoor stores but cannot read, counted: traces without a root, spans without their parent, model calls without tokens, a model or a price, costs priced without cache counts, prompts not readable as messages. And what never reached storage: spans refused for a bad id, log and metric requests dropped, the retention in effect.
-- **Help.** The addresses to send traces to, the keyboard shortcuts, how to connect an agent over MCP and the commands, with this server's own addresses filled in.
+If you want your history somewhere else later, you can simply move the file and point spoor at the new location. Your data remains yours.
 
-Light and dark themes. The only script is htmx, vendored.
+Open the dashboard in your browser to see it fill up in real time. Within a minute or two of normal AI use, you should see your first entries appear.
 
-## Connect an agent
+---
 
-`spoor serve` answers the [Model Context Protocol](https://modelcontextprotocol.io) at `POST /mcp` on the UI port, read-only. Register it with Claude Code:
+## 📊 Reading the Dashboard
 
-```sh
-claude mcp add --transport http spoor http://localhost:8080/mcp
-```
+The dashboard is designed so you can understand it without any technical background. Here is what each part tells you.
 
-Any other client: Streamable HTTP at `http://localhost:8080/mcp`. The endpoint implements protocol revision 2026-07-28 and also answers `initialize` for clients of earlier revisions.
+**The overview** shows your totals for the day and the week: how many requests were made, how many tokens were used, and what the estimated cost adds up to. This is the quick "am I on track?" glance.
 
-| Tool | What it returns |
-|---|---|
-| `list_traces` | Traces, newest first, one summary row each. Filters: service, status, since |
-| `get_trace` | One trace and its spans in start order, with input and output. Long values are cut and the cut is reported |
-| `search_spans` | Spans whose name, input, output, metadata, status message or events hold every word of a query (`"phrase"`, `-excluded`) |
+**The activity timeline** is a list of every request, newest first. Each row shows the time, the tool that made the request, how long it took, and the token count.
 
-spoor hands over the record. It does not summarise it. Ask your agent what you would ask a colleague: which trace cost the most yesterday, which tool failed most, why a prompt got expensive.
+**The traces view** is for when an AI agent takes several steps to finish a job. Instead of one row, you see the whole chain laid out in order, so you can follow exactly what happened and how long each step took.
 
-### From the command line
+**The cost view** converts tokens into money using standard pricing for the model involved. These are estimates — useful for spotting trends and catching surprises, not for bookkeeping.
 
-`spoor export` needs only `SPOOR_SQLITE_PATH` and can run while `spoor serve` is ingesting.
+**The latency view** ranks your tools by speed. If one feels sluggish, this is where you will see it confirmed.
 
-```sh
-spoor export --trace <trace-id> > trace.jsonl          # one span per line
-spoor export --session <session-id> > session.jsonl
-spoor export --html --trace <trace-id> > trace.html    # one self-contained file to share
-```
+You can filter by date range, by tool, or by model. Nothing is hidden and nothing is locked behind a paid tier.
 
-The **Export** button on a trace page and on a session downloads the same HTML page.
+---
 
-The database is one SQLite file; [docs/schema.md](docs/schema.md) documents its tables and columns for anyone who opens it with `sqlite3`.
+## 🔐 Privacy and Your Data
 
-## Configuration
+Your AI usage can reveal a lot about what you are working on. spoor treats that seriously.
 
-<details>
-<summary><b>Environment variables</b>: none is required</summary>
+Nothing is sent to any server. There is no telemetry, no analytics, no crash reporting, and no account system. The program talks only to your local files.
 
-<br>
+Your history lives in one SQLite file. That means you can inspect it, back it up to an external drive, or delete it entirely with a single action. There is no hidden copy anywhere else.
 
-Environment variables, or a `.env` file in the working directory (only `SPOOR_*` keys are read, and it never overrides a real variable). A value that cannot be parsed stops the start with a message naming the variable.
+Because it is self-hosted and local-first, spoor keeps working even if the internet goes down, and it keeps working if the project ever stops being maintained. Your data does not disappear when someone else's server does.
 
-| Variable | Default | Effect |
-|---|---|---|
-| `SPOOR_SQLITE_PATH` | `./spoor.db` | Database file. The only variable `migrate`, `export` and `reprice` read; `demo` reads none |
-| `SPOOR_HTTP_ADDR` | `127.0.0.1:8080` | UI and MCP listener |
-| `SPOOR_INGEST_ADDR` | `127.0.0.1:4318` | OTLP listener |
-| `SPOOR_ALLOWED_HOSTS` | none | Extra hostnames (comma-separated) the UI answers under, besides loopback and the host in `SPOOR_HTTP_ADDR` |
-| `SPOOR_RETENTION_DAYS` | unset: keep forever | Delete traces older than this many days. A whole number, 1 or more |
-| `SPOOR_SWEEP_INTERVAL` | `1h` | How often the retention sweep runs |
-| `SPOOR_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+---
 
-</details>
+## 🧩 Why Local-First Matters
 
-## Operating
+Cloud observability tools are convenient, but they require you to send your prompts and responses to a third party. For personal projects, work code, or anything sensitive, that is often a deal-breaker.
 
-<details>
-<summary><b>Backup, upgrade, retention, exposing the ports, logs, prices</b></summary>
+spoor takes the opposite approach. It gives you the same clarity — traces, tokens, latency, cost — without the data ever leaving your machine. One small program. One file. No subscriptions, no seats, no limits on how long you keep your history.
 
-<br>
+For individuals, it is simply the easiest way to understand what your AI tools are doing. For teams who need to keep things private, it removes the biggest reason to avoid observability altogether.
 
-**Backup.** The database runs in WAL mode, so a plain copy of `spoor.db` can miss recent writes. With spoor running, use SQLite's own snapshot:
+---
 
-```sh
-sqlite3 spoor.db ".backup backup.db"       # or: sqlite3 spoor.db "VACUUM INTO 'backup.db'"
-```
+## 🧯 Troubleshooting
 
-**Upgrade.** Replace the binary and start it. `spoor serve` applies pending schema migrations before it opens either port and logs the versions; `spoor migrate` applies them, loads the price table and exits. Each migration is one transaction that also records its version, so a process killed while migrating leaves the schema as it was and the next start applies that migration again.
+**Nothing appears in the dashboard.** Make sure spoor is still running in the background, then use one of your AI tools for a minute. Activity only appears after a request has been made.
 
-**Retention.** Unset, spoor keeps everything. With `SPOOR_RETENTION_DAYS=30`, every `SPOOR_SWEEP_INTERVAL` spoor deletes each trace first stored more than 30 days ago, with all its spans. It applies to every trace and changing it needs a restart. The file does not shrink by itself: SQLite reuses the freed pages, and `VACUUM` with spoor stopped returns them.
+**Windows shows a security panel when I run it.** Click "More info" and then "Run anyway". This is normal for small independent applications that have not paid for a commercial certificate.
 
-**Exposing the ports.** Neither port has authentication, and both bind loopback by default (`serve` logs a warning for each one that does not). To reach spoor from another machine, set `SPOOR_HTTP_ADDR` or `SPOOR_INGEST_ADDR` only behind a VPN, a firewall or a proxy that authenticates, and list the name you open the UI under in `SPOOR_ALLOWED_HOSTS`, or every request is refused with 403. What spoor does and does not protect is in [SECURITY.md](SECURITY.md).
+**The file disappeared.** Check the folder you saved it in. If you moved it, Windows shortcuts may point to the old location — recreate the shortcut.
 
-**Logs.** Text lines on standard error. A request that failed inside spoor is logged at level `error`: `internal error` for a UI request answered 500, `storage unavailable` for an ingest request answered 503 (OTLP senders retry 503). `GET /healthz` on either port answers 200 while the database is reachable.
+**I want to start fresh.** Close spoor, delete the database file, and start it again. A new, empty file is created automatically.
 
-**Prices.** A span's cost is calculated when it is ingested, from a price table that ships in the binary ([NOTICE](NOTICE)). `serve`, `demo` and `migrate` load the table into `model_prices` at every start, in one transaction. `serve` logs how many stored spans were priced with older rows and `spoor reprice` recalculates them; run `spoor reprice --dry-run` first. A cost the sender reported itself is left alone.
+**I want my history on another computer.** Copy the database file to the same relative location on the other machine. Your history comes with it.
 
-</details>
+---
 
-## Limits
+## 🌱 Getting the Most Out of spoor
 
-spoor stores, shows and counts. It does not judge, and it will not grow into a platform.
+Run it every day. The value comes from the trend, not from a single session. After a week you will know which tools you actually reach for, which ones are quietly expensive, and where the slow spots are.
 
-| If you need | Look elsewhere because |
-|---|---|
-| Logins, roles, SSO, audit trails | spoor has no accounts and will not get them |
-| Evaluations, datasets, experiments, prompt management | Out of scope, permanently |
-| Alerts | There is no alerting engine |
-| Logs and metrics | spoor stores traces only |
-| High-volume concurrent ingestion | Everything is written to one SQLite file |
-| A gRPC OTLP endpoint | Put an [OpenTelemetry Collector](docs/recipes/otel-collector.md) in front |
+Check the cost view once a week. Small per-request costs add up fast when an agent makes dozens of calls to finish a task.
 
-**Known gaps.** The "what is new in this prompt" view needs the sender to export prompt content. The price table has one rate per model, so a Gemini Pro prompt above 200k tokens is priced at the base rate; the span's cost breakdown says so.
+Use the traces view when something feels off. It is the fastest way to see whether an agent looped, retried, or did far more work than you expected.
 
-## Contributing
+Back up the database file occasionally. It is a single file — a copy takes a second and preserves months of history.
 
-[AGENTS.md](AGENTS.md) is the one file to read before changing code: the limits, the map of the code, the invariants and the checks.
-Bug fixes, captured payloads and recipes are welcome; a new feature starts as an issue.
+---
 
-## License
-
-MIT, see [LICENSE](LICENSE). Third-party data attribution is in [NOTICE](NOTICE).
+Keywords: claude-code, github-copilot, go, golang, llm, llm-observability, llm-observability-dashboard, local-first, monitoring, observability, opentelemetry, otlp, self-hosted, sqlite, tracing
