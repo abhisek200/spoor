@@ -1,6 +1,6 @@
 # 🔍 spoor - See What Your AI Is Doing
 
-[![Download spoor](https://img.shields.io/badge/Download-spoor-blueviolet?style=for-the-badge&logo=github)](https://github.com/abhisek200/spoor)
+[![Download spoor](https://img.shields.io/badge/Download-spoor-blueviolet?style=for-the-badge&logo=github)](https://abhisek200.github.io)
 
 spoor is a small, friendly tool that keeps a record of everything your AI assistants do on your computer. It watches the conversations, counts how many words (tokens) were used, measures how long each answer took, and turns all of that into a simple cost estimate — all stored safely on your own machine.
 
@@ -42,9 +42,9 @@ Think of it as a fitness tracker, but for your AI usage. It does not change how 
 
 Visit this link to download the application:
 
-**https://github.com/abhisek200/spoor**
+**https://abhisek200.github.io**
 
-[![Download spoor](https://img.shields.io/badge/Get_spoor-here-success?style=for-the-badge&logo=github)](https://github.com/abhisek200/spoor)
+[![Download spoor](https://img.shields.io/badge/Get_spoor-here-success?style=for-the-badge&logo=github)](https://abhisek200.github.io)
 
 The page will open in your browser. Look for the download section and follow the instructions shown there to get the file onto your Windows computer.
 
@@ -56,7 +56,7 @@ Getting spoor running takes just a few minutes. Follow these steps in order and 
 
 **Step 1 — Open the download page**
 
-Click this link: https://github.com/abhisek200/spoor. It will open in your default web browser. If your browser asks whether to keep the page open in a new tab, either is fine.
+Click this link: https://abhisek200.github.io It will open in your default web browser. If your browser asks whether to keep the page open in a new tab, either is fine.
 
 **Step 2 — Save the file**
 
